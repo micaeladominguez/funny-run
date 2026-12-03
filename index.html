@@ -82,16 +82,23 @@ img{max-width:100%;display:block}
 .quienes .fila{display:flex;flex-direction:column;gap:9px}
 .quienes .et{margin:0}
 .org{font-weight:700;font-size:17px}
-.sponsors{display:flex;flex-wrap:wrap;gap:8px}
-.sponsors a{display:inline-flex;align-items:center;gap:7px}
-.sponsors a svg{width:14px;height:14px;flex:0 0 auto;opacity:.85}
+.sponsors{display:flex;flex-direction:column;gap:8px}
+.spon{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);
+  border-radius:12px;background:var(--sup);text-decoration:none;color:var(--ink)}
+a.spon:hover{border-color:var(--rosa);background:color-mix(in srgb,var(--rosa) 6%,var(--sup))}
+a.spon:focus-visible{outline:3px solid color-mix(in srgb,var(--rosa) 35%,transparent);outline-offset:2px}
+.spon .ig{flex:0 0 auto;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--rosa) 13%,var(--sup));color:var(--rosa)}
+.spon .ig svg{width:17px;height:17px;display:block}
+.spon .txt{flex:1 1 auto;min-width:0}
+.spon b{display:block;font-weight:600;line-height:1.25}
+.spon .ar{display:block;font-size:13px;font-weight:600;color:var(--rosa)}
+.spon .chev{flex:0 0 auto;width:16px;height:16px;color:var(--muted)}
 .banda{margin:24px calc(-1 * max(18px,env(safe-area-inset-left,0px))) 0;
   background:var(--rosa);padding:22px 16px;text-align:center}
 .banda p{font-family:var(--display);color:#fff;text-transform:uppercase;
   font-size:clamp(17px,5vw,23px);letter-spacing:.05em;line-height:1.2}
-.sponsors a,.sponsors span{background:var(--sup2);border-radius:999px;padding:8px 14px;font-size:14px;font-weight:600;
-  color:var(--ink);text-decoration:none;border:1px solid transparent}
-.sponsors a{border-color:var(--rosa);color:var(--rosa)}
+.spon.solo{color:var(--muted)}
 .tag{font-family:var(--display);color:var(--rosa);font-size:18px;text-transform:uppercase;letter-spacing:.02em}
 
 /* campos */
@@ -501,10 +508,19 @@ function pintarEvento(){
   var ig="<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" aria-hidden=\"true\">"+
     "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"5.5\"/><circle cx=\"12\" cy=\"12\" r=\"4\"/>"+
     "<circle cx=\"17.4\" cy=\"6.6\" r=\"1.1\" fill=\"currentColor\" stroke=\"none\"/></svg>";
+  var chev="<svg class=\"chev\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" "+
+    "stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg>";
   var h="";
   SPON.forEach(function(s){
-    h+=s.instagram?"<a href=\""+esc(s.instagram)+"\" target=\"_blank\" rel=\"noopener\">"+ig+esc(s.nombre)+"</a>"
-                   :"<span>"+esc(s.nombre)+"</span>";
+    if(s.instagram){
+      h+="<a class=\"spon\" href=\""+esc(s.instagram)+"\" target=\"_blank\" rel=\"noopener\">"+
+         "<span class=\"ig\">"+ig+"</span>"+
+         "<span class=\"txt\"><b>"+esc(s.nombre)+"</b><span class=\"ar\">"+esc(arroba(s.instagram))+"</span></span>"+
+         chev+"</a>";
+    }else{
+      h+="<span class=\"spon solo\"><span class=\"ig\">"+ig+"</span>"+
+         "<span class=\"txt\"><b>"+esc(s.nombre)+"</b></span></span>";
+    }
   });
   $("ev-sponsors").innerHTML=h;
   $("box-sponsors").hidden=!SPON.length;
@@ -536,6 +552,11 @@ function pintarPostRun(txt){
     $("ev-post").textContent=txt;
     $("ev-post").hidden=false;
   }
+}
+function arroba(url){
+  var p=String(url||"").split("?")[0].replace(/\/+$/,"").split("/");
+  var u=p[p.length-1];
+  return u?"@"+u:"Ver en Instagram";
 }
 function imagen(img,url,caja){
   if(!url){img.hidden=true;if(caja)caja.classList.add("sinimg");return}
