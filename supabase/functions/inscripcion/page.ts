@@ -335,7 +335,6 @@ footer a{color:var(--muted);text-decoration:none}
 
   <footer>
     <span id="foot-org"></span>
-    <a href="#admin">Organizo yo</a>
   </footer>
 </div>
 </div>
