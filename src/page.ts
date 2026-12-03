@@ -216,9 +216,7 @@ button:focus-visible{outline:3px solid color-mix(in srgb,var(--rosa) 35%,transpa
 .login h2{margin:-4px 0 0}
 .login .volver{text-align:center;text-decoration:none;color:var(--muted);padding:6px}
 .login .volver:hover{text-decoration:underline}
-footer{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);
-  display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13px}
-footer a{color:var(--muted);text-decoration:none}
+.banda:last-child{margin-bottom:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -375,9 +373,6 @@ footer a{color:var(--muted);text-decoration:none}
 
   <div class="aviso err" id="paso-err" hidden style="margin-top:14px"></div>
 
-  <footer>
-    <span id="foot-org"></span>
-  </footer>
 </div>
 </div>
 
@@ -493,7 +488,6 @@ function pintarEvento(){
   pintarPostRun(c.post_run||"");
   $("ev-org").textContent=c.organiza||"";
   $("ev-tag").textContent=c.tagline||"";
-  $("foot-org").textContent=c.organiza||"";
   $("gracias-txt").textContent=c.gracias||"¡Gracias por anotarte!";
   $("gracias-tag").textContent=c.tagline||"";
   imagen($("hero-img"),c.img_hero,$("hero"));
