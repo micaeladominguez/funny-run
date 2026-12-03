@@ -56,6 +56,16 @@ img{max-width:100%;display:block}
 .hero img{margin:0 auto;border-radius:10px;max-height:360px;width:auto}
 .hero.sinimg{display:none}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
+.datos-ev{display:flex;flex-direction:column;gap:12px;background:var(--sup);
+  border:1px solid var(--line);border-radius:var(--r);padding:15px 16px}
+.dato{display:flex;gap:13px;align-items:center}
+.dato .ico{flex:0 0 auto;width:38px;height:38px;border-radius:50%;display:grid;place-items:center}
+.dato .ico svg{width:19px;height:19px;display:block}
+.ico-fecha{background:color-mix(in srgb,var(--celeste) 32%,var(--sup));color:var(--celeste-texto)}
+.ico-lugar{background:color-mix(in srgb,var(--rosa) 14%,var(--sup));color:var(--rosa)}
+.dato .txt{min-width:0}
+.dato b{display:block;font-weight:600;line-height:1.3}
+.dato .sub{display:block;color:var(--muted);font-size:13.5px;line-height:1.35}
 .chip{background:var(--sup);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:500}
 .chip b{font-weight:700}
 .postrun{border:1.5px solid var(--celeste);border-radius:var(--r);padding:16px;
@@ -203,9 +213,15 @@ footer a{color:var(--muted);text-decoration:none}
     <div class="hero" id="hero"><img id="hero-img" alt="Funny Run NEW WAVE" referrerpolicy="no-referrer"></div>
     <h1 id="ev-nombre">Funny Run</h1>
     <p class="muted" id="ev-bajada"></p>
-    <div class="chips">
-      <span class="chip" id="ev-fecha"></span>
-      <span class="chip" id="ev-lugar"></span>
+    <div class="datos-ev">
+      <div class="dato" id="d-fecha">
+        <span class="ico ico-fecha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 11h18"/></svg></span>
+        <div class="txt"><b id="ev-fecha"></b></div>
+      </div>
+      <div class="dato" id="d-lugar">
+        <span class="ico ico-lugar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>
+        <div class="txt"><b id="ev-lugar"></b><span class="sub" id="ev-dir"></span></div>
+      </div>
     </div>
     <p id="ev-desc"></p>
     <div class="postrun" id="ev-post-box">
@@ -444,10 +460,12 @@ function pintarEvento(){
   document.title=c.evento||"Funny Run";
   $("ev-nombre").textContent=c.evento||"Funny Run";
   $("ev-bajada").textContent=c.bajada||"";
-  $("ev-fecha").innerHTML="<b>"+esc(c.fecha_texto||"")+"</b>";
-  $("ev-fecha").hidden=!c.fecha_texto;
-  $("ev-lugar").textContent=(c.lugar||"")+(c.direccion?" · "+c.direccion:"");
-  $("ev-lugar").hidden=!c.lugar;
+  $("ev-fecha").textContent=c.fecha_texto||"";
+  $("d-fecha").hidden=!c.fecha_texto;
+  $("ev-lugar").textContent=c.lugar||"";
+  $("ev-dir").textContent=c.direccion||"";
+  $("ev-dir").hidden=!c.direccion;
+  $("d-lugar").hidden=!c.lugar;
   $("ev-desc").textContent=c.descripcion||"";
   pintarPostRun(c.post_run||"");
   $("ev-org").textContent=c.organiza||"";
@@ -635,7 +653,7 @@ $("btn-otra").addEventListener("click",function(){
 });
 
 /* ===== panel ===== */
-var aKey=null,INS=[],filtro="todas";
+var aKey=null,aRol=null,INS=[],filtro="todas";
 try{aKey=sessionStorage.getItem("nw_key")||null}catch(e){}
 function esAdmin(){return location.hash==="#admin"}
 function rutear(){
@@ -665,14 +683,15 @@ function pintarAdmin(){
 }
 function entrar(){
   var k=$("a-key").value.trim();aKey=k;
-  admin("login").then(function(){
+  admin("login").then(function(j){
+    aRol=j.rol||"organiza";
     try{sessionStorage.setItem("nw_key",k)}catch(e){}
     pintarAdmin();
   }).catch(function(e){aKey=null;mostrar($("a-err"),e.message||"Clave incorrecta","err")});
 }
 function cargarIns(){
   $("admin-root").innerHTML="<div class=\"paso\"><p class=\"muted\">Cargando inscripciones...</p></div>";
-  admin("listar").then(function(j){INS=j.filas||[];dibujarAdmin()})
+  admin("listar").then(function(j){INS=j.filas||[];aRol=j.rol||aRol||"organiza";dibujarAdmin()})
     .catch(function(e){
       $("admin-root").innerHTML="<div class=\"paso\"><div class=\"aviso err\">"+esc(e.message)+"</div>"+
         "<button type=\"button\" id=\"a-salir\">Volver a entrar</button></div>";
@@ -695,6 +714,7 @@ function dibujarAdmin(){
 
   var h="<div class=\"paso\">";
   h+="<h2>Inscripciones</h2>";
+  h+="<p class=\"tiny muted\">Entraste con la clave "+(aRol==="owner"?"maestra":"del equipo")+".</p>";
   h+="<div class=\"stats\">";
   h+="<div class=\"stat\"><b class=\"num\">"+vivas.length+"</b><span>Inscriptos</span></div>";
   h+="<div class=\"stat\"><b class=\"num\">"+corren+"</b><span>Corren</span></div>";
@@ -832,9 +852,18 @@ function pintarConfig(){
   h+="<div class=\"acc\"><button type=\"button\" class=\"pri chico\" id=\"cf-save\">Guardar</button>"+
      "<button type=\"button\" class=\"chico\" id=\"cf-volver\">Volver</button></div>";
   h+="<h2 style=\"margin-top:24px\">Sponsors</h2><div id=\"cf-spon\"></div>";
-  h+="<h2 style=\"margin-top:24px\">Clave</h2><label class=\"campo\"><span>Clave nueva</span>"+
+  h+="<h2 style=\"margin-top:24px\">Claves</h2>";
+  h+="<label class=\"campo\"><span>Clave del equipo</span>"+
      "<input type=\"text\" id=\"cf-key\" autocomplete=\"off\" placeholder=\"Mínimo 6 caracteres\"></label>"+
-     "<div class=\"acc\"><button type=\"button\" class=\"chico\" id=\"cf-key-save\">Cambiar clave</button></div></div>";
+     "<p class=\"tiny muted\">Es la que usan quienes organizan para entrar acá.</p>"+
+     "<div class=\"acc\"><button type=\"button\" class=\"chico\" id=\"cf-key-save\">Cambiar la del equipo</button></div>";
+  if(aRol==="owner"){
+    h+="<label class=\"campo\" style=\"margin-top:20px\"><span>Clave maestra</span>"+
+       "<input type=\"text\" id=\"cf-master\" autocomplete=\"off\" placeholder=\"Mínimo 8 caracteres\"></label>"+
+       "<p class=\"tiny muted\">Entra siempre, aunque el equipo cambie la suya. Solo se puede cambiar desde acá, con la maestra.</p>"+
+       "<div class=\"acc\"><button type=\"button\" class=\"chico\" id=\"cf-master-save\">Cambiar la maestra</button></div>";
+  }
+  h+="</div>";
   $("admin-root").innerHTML=h;
   $("cf-volver").addEventListener("click",dibujarAdmin);
   $("cf-save").addEventListener("click",function(){
@@ -850,11 +879,22 @@ function pintarConfig(){
   });
   $("cf-key-save").addEventListener("click",function(){
     var n=$("cf-key").value.trim();
-    if(n.length<6)return mostrar($("cf-ok"),"La clave nueva tiene que tener al menos 6 caracteres.","err");
+    if(n.length<6)return mostrar($("cf-ok"),"La clave del equipo tiene que tener al menos 6 caracteres.","err");
     var b=this;b.disabled=true;
     admin("cambiar_clave",{nueva:n}).then(function(){
+      if(aRol!=="owner"){aKey=n;try{sessionStorage.setItem("nw_key",n)}catch(e){}}
+      $("cf-key").value="";
+      mostrar($("cf-ok"),"Listo. Pasales la clave nueva a quienes organizan.","ok");
+    }).catch(function(e){mostrar($("cf-ok"),e.message,"err")}).then(function(){b.disabled=false});
+  });
+  if($("cf-master-save"))$("cf-master-save").addEventListener("click",function(){
+    var n=$("cf-master").value.trim();
+    if(n.length<8)return mostrar($("cf-ok"),"La clave maestra tiene que tener al menos 8 caracteres.","err");
+    var b=this;b.disabled=true;
+    admin("cambiar_master",{nueva:n}).then(function(){
       aKey=n;try{sessionStorage.setItem("nw_key",n)}catch(e){}
-      $("cf-key").value="";mostrar($("cf-ok"),"Clave cambiada. Anotala.","ok");
+      $("cf-master").value="";
+      mostrar($("cf-ok"),"Clave maestra cambiada. Anotala en un lugar seguro.","ok");
     }).catch(function(e){mostrar($("cf-ok"),e.message,"err")}).then(function(){b.disabled=false});
   });
   spon();

@@ -1,13 +1,18 @@
-// Funny Run · NEW WAVE
-// GET  /functions/v1/inscripcion        -> formulario público
-// POST /functions/v1/inscripcion/admin  -> panel, protegido por clave (hash en la base)
-import { PAGE } from "./page.ts";
-
+// Funny Run · NEW WAVE — API del panel de administración.
+// La página vive en GitHub Pages; Supabase no sirve HTML (fuerza text/plain).
+//
+// POST /functions/v1/inscripcion/admin  -> acciones del panel
+// GET  /functions/v1/inscripcion        -> redirige al formulario
+//
+// Dos niveles de acceso:
+//   master_hash -> la dueña. Siempre entra. Solo ella la puede cambiar.
+//   key_hash    -> el equipo que organiza. La pueden cambiar ellos.
 const SB = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE =
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ??
   Deno.env.get("SB_SECRET_KEY") ??
   "";
+const PAGINA = "https://micaeladominguez.github.io/funny-run/";
 const BUCKET = "nw-comprobantes";
 const ESTADOS = ["pendiente", "confirmado", "rechazado"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -52,14 +57,19 @@ function igual(a: string, b: string): boolean {
   return d === 0;
 }
 
-async function claveValida(key: unknown): Promise<boolean> {
-  if (typeof key !== "string" || key.length < 4 || key.length > 200) return false;
-  const r = await rest("/rest/v1/nw_admin?select=key_hash&id=eq.1");
-  if (!r.ok) return false;
+type Rol = "owner" | "organiza" | null;
+
+async function rolDe(key: unknown): Promise<Rol> {
+  if (typeof key !== "string" || key.length < 4 || key.length > 200) return null;
+  const r = await rest("/rest/v1/nw_admin?select=key_hash,master_hash&id=eq.1");
+  if (!r.ok) return null;
   const filas = await r.json();
-  const hash = filas?.[0]?.key_hash;
-  if (!hash) return false;
-  return igual(await sha256hex(key), String(hash));
+  const fila = filas?.[0];
+  if (!fila) return null;
+  const hash = await sha256hex(key);
+  if (fila.master_hash && igual(hash, String(fila.master_hash))) return "owner";
+  if (fila.key_hash && igual(hash, String(fila.key_hash))) return "organiza";
+  return null;
 }
 
 function texto(v: unknown, max = 2000): string | null {
@@ -78,7 +88,8 @@ async function manejarAdmin(req: Request): Promise<Response> {
     return json({ error: "Pedido inválido" }, 400);
   }
 
-  if (!(await claveValida(cuerpo.key))) {
+  const rol = await rolDe(cuerpo.key);
+  if (!rol) {
     await new Promise((r) => setTimeout(r, 400)); // frena el prueba y error
     return json({ error: "Clave incorrecta" }, 401);
   }
@@ -87,12 +98,12 @@ async function manejarAdmin(req: Request): Promise<Response> {
   const p = (cuerpo.payload ?? {}) as Record<string, unknown>;
   const id = typeof p.id === "string" ? p.id : "";
 
-  if (accion === "login") return json({ ok: true });
+  if (accion === "login") return json({ ok: true, rol });
 
   if (accion === "listar") {
     const r = await rest("/rest/v1/nw_inscripciones?select=*&order=created_at.desc");
     if (!r.ok) return json({ error: "No se pudieron leer las inscripciones" }, 500);
-    return json({ filas: await r.json() });
+    return json({ filas: await r.json(), rol });
   }
 
   if (accion === "estado") {
@@ -184,16 +195,40 @@ async function manejarAdmin(req: Request): Promise<Response> {
     return json({ ok: true });
   }
 
+  // La clave del equipo la puede cambiar cualquiera de los dos roles.
   if (accion === "cambiar_clave") {
     const nueva = typeof p.nueva === "string" ? p.nueva.trim() : "";
     if (nueva.length < 6 || nueva.length > 200) {
-      return json({ error: "La clave nueva tiene que tener entre 6 y 200 caracteres" }, 400);
+      return json({ error: "La clave del equipo tiene que tener entre 6 y 200 caracteres" }, 400);
+    }
+    if (await rolDe(nueva)) {
+      return json({ error: "Esa clave ya está en uso. Elegí otra." }, 400);
     }
     const r = await rest("/rest/v1/nw_admin?id=eq.1", {
       method: "PATCH",
       body: JSON.stringify({ key_hash: await sha256hex(nueva) }),
     });
     if (!r.ok) return json({ error: "No se pudo cambiar la clave" }, 500);
+    return json({ ok: true });
+  }
+
+  // La maestra solo la cambia quien entró con la maestra.
+  if (accion === "cambiar_master") {
+    if (rol !== "owner") {
+      return json({ error: "Solo se puede cambiar entrando con la clave maestra" }, 403);
+    }
+    const nueva = typeof p.nueva === "string" ? p.nueva.trim() : "";
+    if (nueva.length < 8 || nueva.length > 200) {
+      return json({ error: "La clave maestra tiene que tener entre 8 y 200 caracteres" }, 400);
+    }
+    if (await rolDe(nueva)) {
+      return json({ error: "Esa clave ya está en uso. Elegí otra." }, 400);
+    }
+    const r = await rest("/rest/v1/nw_admin?id=eq.1", {
+      method: "PATCH",
+      body: JSON.stringify({ master_hash: await sha256hex(nueva) }),
+    });
+    if (!r.ok) return json({ error: "No se pudo cambiar la clave maestra" }, 500);
     return json({ ok: true });
   }
 
@@ -215,9 +250,5 @@ Deno.serve(async (req: Request) => {
     }
   }
 
-  if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "Usá GET" }, 405);
-
-  return new Response(PAGE, {
-    headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
-  });
+  return Response.redirect(PAGINA, 302);
 });
