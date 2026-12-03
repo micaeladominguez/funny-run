@@ -76,7 +76,7 @@ img{max-width:100%;display:block}
 /* campos */
 label.campo{display:block}
 label.campo>span{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
-input[type=text],input[type=tel],input[type=email],textarea,select{
+input[type=text],input[type=tel],input[type=email],input[type=password],textarea,select{
   width:100%;font:400 16px/1.4 var(--body);color:var(--ink);background:var(--sup);
   border:1.5px solid var(--line);border-radius:12px;padding:13px 14px}
 textarea{min-height:76px;resize:vertical}
@@ -181,6 +181,11 @@ button:focus-visible{outline:3px solid color-mix(in srgb,var(--rosa) 35%,transpa
 .acc{display:flex;gap:7px;flex-wrap:wrap;margin-top:11px}
 .prev img{margin-top:10px;border-radius:10px;border:1px solid var(--line)}
 .campos{display:grid;gap:12px}
+.login{max-width:380px;margin:52px auto 0;display:flex;flex-direction:column;gap:13px}
+.login .et{margin:0}
+.login h2{margin:-4px 0 0}
+.login .volver{text-align:center;text-decoration:none;color:var(--muted);padding:6px}
+.login .volver:hover{text-decoration:underline}
 footer{margin-top:30px;padding-top:16px;border-top:1px solid var(--line);
   display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:13px}
 footer a{color:var(--muted);text-decoration:none}
@@ -644,11 +649,14 @@ window.addEventListener("hashchange",rutear);
 function pintarAdmin(){
   if(!aKey){
     $("admin-root").innerHTML=
-      "<div class=\"paso\"><h2>Panel de inscripciones</h2>"+
-      "<label class=\"campo\"><span>Clave</span><input type=\"password\" id=\"a-key\" autocomplete=\"off\"></label>"+
+      "<div class=\"login\">"+
+      "<span class=\"et\">"+esc((CFG&&CFG.evento)||"NEW WAVE")+"</span>"+
+      "<h2>Panel de inscripciones</h2>"+
+      "<p class=\"tiny muted\">Acá ves quién se anotó, revisás los comprobantes y bajás la lista para Excel.</p>"+
+      "<label class=\"campo\"><span>Clave</span><input type=\"password\" id=\"a-key\" autocomplete=\"off\" placeholder=\"Tu clave de organización\"></label>"+
       "<div class=\"aviso err\" id=\"a-err\" hidden></div>"+
       "<button type=\"button\" class=\"pri\" id=\"a-entrar\">Entrar</button>"+
-      "<a href=\"#\" class=\"tiny muted\">Volver al formulario</a></div>";
+      "<a href=\"#\" class=\"volver tiny\">Volver al formulario</a></div>";
     $("a-entrar").addEventListener("click",entrar);
     $("a-key").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();entrar()}});
     return;
