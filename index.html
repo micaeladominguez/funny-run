@@ -58,7 +58,13 @@ img{max-width:100%;display:block}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--sup);border:1px solid var(--line);border-radius:999px;padding:7px 13px;font-size:14px;font-weight:500}
 .chip b{font-weight:700}
-.destacado{background:var(--celeste);color:#0C2B3F;border-radius:var(--r);padding:14px 16px;font-weight:500}
+.postrun{border:1.5px solid var(--celeste);border-radius:var(--r);padding:16px;
+  background:color-mix(in srgb,var(--celeste) 14%,var(--sup));display:flex;flex-direction:column;gap:11px}
+.postrun .et{color:var(--celeste-texto);margin:0}
+.postrun .lista{display:flex;flex-wrap:wrap;gap:8px}
+.postrun .lista span{background:var(--sup);border:1px solid var(--celeste);color:var(--celeste-texto);
+  border-radius:999px;padding:7px 12px;font-size:13.5px;font-weight:600;line-height:1.2}
+.postrun p{font-size:14.5px}
 .bloque{border-top:1px solid var(--line);padding-top:14px}
 .et{display:block;font:700 11px/1 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--rosa);margin-bottom:8px}
 .sponsors{display:flex;flex-wrap:wrap;gap:8px}
@@ -197,7 +203,11 @@ footer a{color:var(--muted);text-decoration:none}
       <span class="chip" id="ev-lugar"></span>
     </div>
     <p id="ev-desc"></p>
-    <p class="destacado" id="ev-post"></p>
+    <div class="postrun" id="ev-post-box">
+      <span class="et">Después del run</span>
+      <div class="lista" id="ev-post-lista"></div>
+      <p id="ev-post" hidden></p>
+    </div>
     <div class="bloque"><span class="et">Organiza</span><div id="ev-org" style="font-weight:600"></div></div>
     <div class="bloque"><span class="et">Sponsors</span><div class="sponsors" id="ev-sponsors"></div></div>
     <p class="tag" id="ev-tag"></p>
@@ -435,8 +445,7 @@ function pintarEvento(){
   $("ev-lugar").textContent=(c.lugar||"")+(c.direccion?" · "+c.direccion:"");
   $("ev-lugar").hidden=!c.lugar;
   $("ev-desc").textContent=c.descripcion||"";
-  $("ev-post").textContent=c.post_run||"";
-  $("ev-post").hidden=!c.post_run;
+  pintarPostRun(c.post_run||"");
   $("ev-org").textContent=c.organiza||"";
   $("ev-tag").textContent=c.tagline||"";
   $("foot-org").textContent=c.organiza||"";
@@ -468,6 +477,25 @@ function pintarEvento(){
   pintarCupos();
   $("cerrado").hidden=CUPOS.abierto!==false;
   if(CUPOS.abierto===false)$("btn-seguir").disabled=true;
+}
+function pintarPostRun(txt){
+  var caja=$("ev-post-box");
+  caja.hidden=!txt;
+  if(!txt)return;
+  var cuerpo=txt.indexOf(":")>-1?txt.slice(txt.indexOf(":")+1):txt;
+  var partes=cuerpo.split(/,| y /).map(function(s){return s.trim().replace(/\.$/,"")})
+                   .filter(function(s){return s.length>1});
+  if(partes.length>=2){
+    var h="";
+    partes.forEach(function(p){h+="<span>"+esc(p.charAt(0).toUpperCase()+p.slice(1))+"</span>"});
+    $("ev-post-lista").innerHTML=h;
+    $("ev-post-lista").hidden=false;
+    $("ev-post").hidden=true;
+  }else{
+    $("ev-post-lista").hidden=true;
+    $("ev-post").textContent=txt;
+    $("ev-post").hidden=false;
+  }
 }
 function imagen(img,url,caja){
   if(!url){img.hidden=true;if(caja)caja.classList.add("sinimg");return}
